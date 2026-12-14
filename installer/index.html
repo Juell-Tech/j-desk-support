@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Installer</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f3f5f9; color: #1d2433; }
+  @media (prefers-color-scheme: dark) { body { background: #14181f; color: #e6e9ef; } .card { background: #1d232d; border-color: #2c3542; } input { background: #14181f; color: inherit; border-color: #3a4556; } }
+  .card { width: min(440px, 92vw); background: #fff; border: 1px solid #dde2ec; border-radius: 16px; padding: 28px 30px; box-shadow: 0 6px 30px rgba(0, 0, 0, .08); }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 20px; color: #6b7587; font-size: 14px; }
+  label { display: block; font-size: 13px; margin: 14px 0 5px; color: #6b7587; }
+  input { width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 15px; border: 1px solid #c9d0dd; border-radius: 9px; }
+  button { margin-top: 20px; width: 100%; padding: 11px; font-size: 15px; font-weight: 600; color: #fff; background: #2b6cf0; border: 0; border-radius: 9px; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  #msg { min-height: 20px; margin-top: 14px; font-size: 14px; }
+  #msg.bad { color: #d23a3a; }
+  #msg.good { color: #1f9a55; }
+  .steps { margin-top: 16px; font-size: 13px; color: #6b7587; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1 id="title">Host installer</h1>
+  <p class="sub" id="sub">Sign in to download.</p>
+  <label for="site">Site</label>
+  <input id="site" autocomplete="off" placeholder="Customer or site name" maxlength="60">
+  <label for="who">Your name</label>
+  <input id="who" autocomplete="off" spellcheck="false" maxlength="40">
+  <label for="pw">Password</label>
+  <input id="pw" type="password" autocomplete="off" maxlength="100">
+  <button id="go">Download</button>
+  <div id="msg"></div>
+  <div class="steps" id="steps" hidden>
+    Run the downloaded file on the customer's PC, answer <b>Yes</b> to the question, and wait for it to finish.
+  </div>
+</div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const hex = (s) => new Uint8Array(s.match(/../g).map((h) => parseInt(h, 16)));
+const nameKey = (s) => s.toLowerCase().trim().split(/\s+/).join(" ");
+const clean = (s) => s.replace(/[\\\/:*?"<>|\[\]\r\n\t]/g, " ").replace(/\s+/g, " ").trim();
+
+function say(text, kind) { const m = $("msg"); m.textContent = text; m.className = kind || ""; }
+
+let bundle = null;
+fetch("bundle.json", { cache: "no-store" })
+  .then((r) => (r.ok ? r.json() : Promise.reject(new Error("missing"))))
+  .then((b) => {
+    bundle = b;
+    if (b.business) { $("title").textContent = b.business; document.title = b.business + " - installer"; }
+  })
+  .catch(() => say("This page is not set up yet.", "bad"));
+
+async function unwrapKey(who, pw, entry) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(nameKey(who) + "\u0000" + pw), "PBKDF2", false, ["deriveKey"]);
+  const wrapKey = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", hash: "SHA-256", salt: hex(entry.salt), iterations: bundle.iter },
+    base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  try {
+    return await crypto.subtle.decrypt({ name: "AES-GCM", iv: hex(entry.iv) }, wrapKey, hex(entry.ct));
+  } catch (e) {
+    return null;
+  }
+}
+
+$("go").addEventListener("click", async () => {
+  if (!bundle) { say("This page is not set up yet.", "bad"); return; }
+  const site = clean($("site").value);
+  const who = $("who").value;
+  const pw = $("pw").value;
+  if (!site) { say("Enter the site name.", "bad"); return; }
+  if (!who.trim() || !pw) { say("Enter your name and password.", "bad"); return; }
+  $("go").disabled = true;
+  say("Checking...", "");
+  try {
+    let secret = null;
+    for (const entry of bundle.keys) {
+      secret = await unwrapKey(who, pw, entry);
+      if (secret) break;
+    }
+    if (!secret) { say("That name and password are not recognised.", "bad"); return; }
+    const fileKey = secret.slice(0, 32);
+    const id = new TextDecoder().decode(secret.slice(32));
+    say("Preparing the installer...", "");
+    const res = await fetch("host.bin", { cache: "no-store" });
+    if (!res.ok) throw new Error("download failed");
+    const blob = new Uint8Array(await res.arrayBuffer());
+    const key = await crypto.subtle.importKey("raw", fileKey, "AES-GCM", false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: blob.slice(0, 12) }, key, blob.slice(12));
+    const pretty = id.match(/.{4}/g).join("-");
+    let name = bundle.name + " [to " + bundle.desk + "] [id " + pretty + "] [site " + site + "]";
+    if (bundle.business) name += " [by " + clean(bundle.business) + "]";
+    const url = URL.createObjectURL(new Blob([plain], { type: "application/octet-stream" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = name + ".exe";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    say("Downloaded. Open it from your Downloads folder.", "good");
+    $("steps").hidden = false;
+  } catch (e) {
+    say("Something went wrong. Try again, or ask the office.", "bad");
+  } finally {
+    $("go").disabled = false;
+  }
+});
+</script>
+</body>
+</html>
