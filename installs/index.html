@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Installs</title>
+<style>
+  :root { --bg:#fcf0f1; --ink:#2a1c1e; --soft:#86686c; --line:#ecd5d8; --brand:#b3121b; --brand-hover:#9a0f17; --card:#ffffff; --tint:#fdf6f6; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1b1618; --ink:#f2e8ea; --soft:#b59ba0; --line:#3b2d31; --card:#261e21; --tint:#2d2428; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 "Segoe UI", system-ui, sans-serif; }
+  header { display:grid; grid-template-columns:112px 1fr 112px; align-items:center; gap:18px; padding:18px 28px; background:linear-gradient(180deg,#c8202a,#8e0d15); color:#fff; }
+  header .badge { width:112px; height:112px; border-radius:50%; background:#fff; border:3px solid #fff; box-shadow:0 2px 10px rgba(0,0,0,.28); }
+  header .name { text-align:center; min-width:0; }
+  header h1 { margin:0; font-size:28px; font-weight:600; line-height:1.15; }
+  header p { margin:3px 0 0; font-size:14px; color:#ffdee0; }
+  @media (max-width:480px) { header { grid-template-columns:80px 1fr 80px; gap:12px; padding:16px 18px; } header .badge { width:80px; height:80px; } header h1 { font-size:22px; } }
+  main { display:flex; justify-content:center; padding:34px 16px 48px; }
+  .card { width:min(460px,100%); background:var(--card); border:1px solid var(--line); border-radius:16px; padding:28px 30px 30px; box-shadow:0 8px 30px rgba(120,10,20,.10); }
+  h2 { font-size:17px; font-weight:600; margin:0 0 6px; }
+  p.sub { margin:0 0 18px; color:var(--soft); font-size:14px; }
+  a.link { display:block; text-decoration:none; color:inherit; border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:12px 0 0; background:var(--card); }
+  a.link:hover { border-color:var(--brand); box-shadow:0 0 0 3px rgba(179,18,27,.14); }
+  a.link b { display:block; color:var(--brand); font-size:16px; font-weight:600; }
+  a.link span { display:block; color:var(--soft); font-size:13.5px; margin-top:2px; }
+  @media (prefers-color-scheme: dark) { a.link b { color:#ff8a90; } }
+</style>
+</head>
+<body>
+<header>
+  <img class="badge" src="../quick/juell-tech-logo.png" alt="Juell-Tech">
+  <div class="name">
+    <h1>Installs</h1>
+    <p>by Juell-Tech</p>
+  </div>
+  <span></span>
+</header>
+<main>
+  <div class="card">
+    <h2>Choose what to install</h2>
+    <p class="sub">Pick the one that fits.</p>
+    <a class="link" href="../quick/">
+      <b>Quick install</b>
+      <span>For anyone: get help on a PC right now. One click, nothing is installed.</span>
+    </a>
+    <a class="link" href="../installer/">
+      <b>Host Downloader</b>
+      <span>For engineers: sign in to download the host installer for a customer's PC.</span>
+    </a>
+    <a class="link" href="../installer/?get=jdesk">
+      <b>Full J-Desk installer</b>
+      <span>For engineers: sign in to download J-Desk, to connect to and manage PCs from the support desk.</span>
+    </a>
+  </div>
+</main>
+</body>
+</html>

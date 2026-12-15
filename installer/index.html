@@ -43,9 +43,9 @@
 </div>
 <main>
 <div class="card">
-  <h2>Download the host installer</h2>
+  <h2 id="head">Download the host installer</h2>
   <p class="sub" id="sub">Sign in to download.</p>
-  <label for="site">Site</label>
+  <label for="site" id="sitelabel">Site</label>
   <input id="site" autocomplete="off" placeholder="Customer or site name" maxlength="60">
   <label for="who">Your name</label>
   <input id="who" autocomplete="off" spellcheck="false" maxlength="40">
@@ -54,7 +54,7 @@
   <button id="go">Download</button>
   <div id="msg"></div>
   <div class="steps" id="steps" hidden>
-    Run the downloaded file on the customer's PC, answer <b>Yes</b> to the question, and wait for it to finish.
+    <span id="stepstext">Run the downloaded file on the customer's PC, answer <b>Yes</b> to the question, and wait for it to finish.</span>
   </div>
 </div>
 </main>
@@ -66,6 +66,17 @@ const nameKey = (s) => s.toLowerCase().trim().split(/\s+/).join(" ");
 const clean = (s) => s.replace(/[\\\/:*?"<>|\[\]\r\n\t]/g, " ").replace(/\s+/g, " ").trim();
 
 function say(text, kind) { const m = $("msg"); m.textContent = text; m.className = kind || ""; }
+
+// ?get=jdesk asks for the full J-Desk installer instead of the host installer (same sign-in, no site name).
+const wantJDesk = new URLSearchParams(location.search).get("get") === "jdesk";
+if (wantJDesk) {
+  $("title").textContent = "J-Desk Installer";
+  document.title = "J-Desk Installer";
+  $("head").textContent = "Download J-Desk";
+  $("sitelabel").hidden = true;
+  $("site").hidden = true;
+  $("stepstext").textContent = "Run the downloaded file on the support desk PC and follow the steps.";
+}
 
 let bundle = null;
 fetch("bundle.json", { cache: "no-store" })
@@ -89,10 +100,10 @@ async function unwrapKey(who, pw, entry) {
 
 $("go").addEventListener("click", async () => {
   if (!bundle) { say("This page is not set up yet.", "bad"); return; }
-  const site = clean($("site").value);
+  const site = wantJDesk ? "" : clean($("site").value);
   const who = $("who").value;
   const pw = $("pw").value;
-  if (!site) { say("Enter the site name.", "bad"); return; }
+  if (!wantJDesk && !site) { say("Enter the site name.", "bad"); return; }
   if (!who.trim() || !pw) { say("Enter your name and password.", "bad"); return; }
   $("go").disabled = true;
   say("Checking...", "");
@@ -105,6 +116,15 @@ $("go").addEventListener("click", async () => {
     if (!secret) { say("That name and password are not recognised.", "bad"); return; }
     const fileKey = secret.slice(0, 32);
     const id = new TextDecoder().decode(secret.slice(32));
+    if (wantJDesk) {
+      if (!bundle.client) { say("The J-Desk download is not set up on this page yet. Ask the office to export the page again.", "bad"); return; }
+      const lk = await crypto.subtle.importKey("raw", fileKey, "AES-GCM", false, ["decrypt"]);
+      const addr = new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: hex(bundle.client.iv) }, lk, hex(bundle.client.ct)));
+      say("Starting the download. Open it from your Downloads folder.", "good");
+      $("steps").hidden = false;
+      location.href = addr;
+      return;
+    }
     say("Preparing the installer...", "");
     const res = await fetch("host.bin", { cache: "no-store" });
     if (!res.ok) throw new Error("download failed");
