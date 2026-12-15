@@ -15,6 +15,7 @@
   header .name { text-align:center; min-width:0; }
   header h1 { margin:0; font-size:28px; font-weight:600; line-height:1.15; }
   header p { margin:3px 0 0; font-size:14px; color:#ffdee0; }
+  header .build { text-align:right; align-self:start; font-size:12.5px; line-height:1.35; color:#ffdee0; }
   @media (max-width:480px) { header { grid-template-columns:80px 1fr 80px; gap:12px; padding:16px 18px; } header .badge { width:80px; height:80px; } header h1 { font-size:22px; } }
   main { display:flex; justify-content:center; padding:34px 16px 48px; }
   .card { width:min(460px,100%); background:var(--card); border:1px solid var(--line); border-radius:16px; padding:28px 30px 30px; box-shadow:0 8px 30px rgba(120,10,20,.10); }
@@ -34,7 +35,7 @@
     <h1>Installs</h1>
     <p>by Juell-Tech</p>
   </div>
-  <span></span>
+  <div class="build" id="build"></div>
 </header>
 <main>
   <div class="card">
@@ -54,5 +55,14 @@
     </a>
   </div>
 </main>
+<script>
+// The newest build, read from the sign-in file the office exports (bundle.json lives next to the installer page).
+fetch("../installer/bundle.json", { cache: "no-store" })
+  .then(function (r) { return r.ok ? r.json() : null; })
+  .then(function (b) {
+    if (b && b.build > 0) document.getElementById("build").innerHTML = "v0.1." + b.build + "<br>build " + b.build;
+  })
+  .catch(function () {});
+</script>
 </body>
 </html>
