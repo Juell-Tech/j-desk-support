@@ -53,7 +53,7 @@
     <h2>Request support</h2>
     <p class="sub">Get help on your PC with one click. Nothing is installed.</p>
     <label for="name">Your name</label>
-    <input id="name" maxlength="60" autocomplete="name" placeholder="For example Mrs Patel">
+    <input id="name" maxlength="60" autocomplete="name" placeholder="For example Joe Public">
     <label for="message">What do you need help with please?</label>
     <textarea id="message" maxlength="300" placeholder="For example: my printer will not print"></textarea>
     <p id="note"></p>
@@ -118,7 +118,7 @@
   }
 
   function clean(text, max) {
-    return String(text || "").replace(/[\u0000-\u001f\u007f|]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+    return String(text || "").replace(/[^@-^_\u007f|]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
   }
 
   // Same shape as jdesk_core::quick: Q-<expiry hex>-XXXX-XXXX-XXXX.
