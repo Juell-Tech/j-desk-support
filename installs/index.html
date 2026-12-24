@@ -224,10 +224,6 @@ fetch("../installer/bundle.json", { cache: "no-store" })
     function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     function el(tag, attrs, parent) { var e = document.createElementNS(ns, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; }
     var drips = document.getElementById("drips"), specks = document.getElementById("specks");
-    [[430, 8, 90], [560, 6, 150], [780, 9, 70], [915, 6, 125], [1190, 8, 105], [1330, 6, 160], [1520, 9, 80], [1640, 6, 130]].forEach(function (d) {
-      el("rect", { x: d[0] - d[1] / 2, y: 740, width: d[1], height: d[2] + 40, rx: d[1] / 2, fill: "#fff" }, drips);
-      el("ellipse", { cx: d[0], cy: 780 + d[2], rx: d[1] * .95, ry: d[1] * 1.3, fill: "#fff" }, drips);
-    });
     for (var i = 0; i < 260; i++) {
       var x = 1000 + (rnd() + rnd() + rnd() - 1.5) * 1250, y = 600 + (rnd() + rnd() + rnd() - 1.5) * 380;
       el("circle", { cx: x.toFixed(0), cy: y.toFixed(0), r: (.8 + rnd() * rnd() * 5).toFixed(1), fill: "#fff", opacity: (.25 + rnd() * .55).toFixed(2) }, specks);
